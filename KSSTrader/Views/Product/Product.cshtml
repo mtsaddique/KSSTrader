@@ -1,0 +1,221 @@
+﻿@{
+    ViewData["Title"] = "Veterinary Products";
+}
+
+<link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+<div class="container py-4">
+    <div class="card shadow border-0">
+        <div class="card-header bg-primary text-white d-flex justify-content-between">
+            <h5 class="mb-0">
+                <i class="fas fa-pills me-2"></i> Veterinary Products
+            </h5>
+            <button class="btn btn-light btn-sm" id="btnAdd">
+                <i class="fas fa-plus"></i> Add Product
+            </button>
+        </div>
+
+        <div class="card-body">
+            <table id="productTable" class="table table-bordered table-striped w-100">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Name</th>
+                        <th>Batch</th>
+                        <th>Company</th>
+                        <th>Unit</th>
+                        <th>Size</th>
+                        <th>Price</th>
+                        <th>Purpose</th>
+                        <th>Form</th>
+                        <th>Animal</th>
+                        <th>Expiry</th>
+                        <th width="120">Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ================= MODAL ================= -->
+<div class="modal fade" id="productModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">New Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" id="Id" />
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label>Product Name</label>
+                        <input id="Name" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label>Batch No</label>
+                        <input id="BatchNo" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label>Company</label>
+                        <input id="CompanyName" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label>Expiry Date</label>
+                        <input id="ExpiryDate" type="date" class="form-control" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label>Unit</label>
+                        <input id="Unit" class="form-control" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label>Size</label>
+                        <input id="Size" class="form-control" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label>Price</label>
+                        <input id="Price" type="number" step="0.01" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label>Purpose</label>
+                        <input id="Purpose" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label>Form</label>
+                        <input id="Form" class="form-control" />
+                    </div>
+
+                    <div class="col-md-12">
+                        <label>Animal Type</label>
+                        <input id="AnimalType" class="form-control" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button class="btn btn-primary" id="btnSave">
+                    <i class="fas fa-save"></i> Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        let table;
+
+        $(document).ready(function () {
+
+            table = $('#productTable').DataTable({
+                ajax: { url: '/Product/GetAll', dataSrc: '' },
+                columns: [
+                    { data: 'name' },
+                    { data: 'batchNo' },
+                    { data: 'companyName' },
+                    { data: 'unit' },
+                    { data: 'size' },
+                    {
+                        data: 'price',
+                        render: d => 'Rs. ' + parseFloat(d).toFixed(2)
+                    },
+                    { data: 'purpose' },
+                    { data: 'form' },
+                    { data: 'animalType' },
+                    {
+                        data: 'expiryDate',
+                        render: d => d ? d.split('T')[0] : ''
+                    },
+                    {
+                        data: null,
+                        render: r => `
+                            <button class="btn btn-sm btn-primary" onclick="edit(${r.id})">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="del(${r.id})">Del</button>
+                        `
+                    }
+                ]
+            });
+
+            $('#btnAdd').click(() => {
+                clearForm();
+                $('#modalTitle').text('Add Product');
+                $('#productModal').modal('show');
+            });
+
+            $('#btnSave').click(save);
+        });
+
+        function save() {
+            $.ajax({
+                url: '/Product/Save',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(getForm()),
+                success: () => {
+                    $('#productModal').modal('hide');
+                    table.ajax.reload();
+                }
+            });
+        }
+
+        function edit(id) {
+            $.get(`/Product/GetById?id=${id}`, p => {
+                $('#Id').val(p.id);
+                $('#Name').val(p.name);
+                $('#BatchNo').val(p.batchNo);
+                $('#CompanyName').val(p.companyName);
+                $('#ExpiryDate').val(p.expiryDate ? p.expiryDate.split('T')[0] : '');
+                $('#Unit').val(p.unit);
+                $('#Size').val(p.size);
+                $('#Price').val(p.price);
+                $('#Purpose').val(p.purpose);
+                $('#Form').val(p.form);
+                $('#AnimalType').val(p.animalType);
+                $('#modalTitle').text('Edit Product');
+                $('#productModal').modal('show');
+            });
+        }
+
+        function del(id) {
+            if (!confirm('Delete this product?')) return;
+            $.post('/Product/Delete?id=' + id, () => table.ajax.reload());
+        }
+
+        function getForm() {
+            return {
+                Id: parseInt($('#Id').val()) || 0,
+                Name: $('#Name').val(),
+                BatchNo: $('#BatchNo').val(),
+                CompanyName: $('#CompanyName').val(),
+                ExpiryDate: $('#ExpiryDate').val() || null,
+                Unit: $('#Unit').val(),
+                Size: $('#Size').val(),
+                Price: parseFloat($('#Price').val()) || 0,
+                Purpose: $('#Purpose').val(),
+                Form: $('#Form').val(),
+                AnimalType: $('#AnimalType').val()
+            };
+        }
+
+        function clearForm() {
+            $('input').val('');
+            $('#Id').val(0);
+        }
+    </script>
+}

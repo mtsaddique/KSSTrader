@@ -1,0 +1,45 @@
+﻿@{
+    ViewData["Title"] = "User Type Allocation Table";
+}
+
+<div class="card mt-5 shadow border-0 rounded-4">
+    <div class="card-header bg-dark text-white text-center rounded-top-4">
+        <h4 class="mb-0">User Type Allocation Records</h4>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table id="userTypeAllocation-table" class="table table-striped table-hover table-bordered mb-0 align-middle text-center">
+                <thead class="table-primary">
+                    <tr>
+                        <th>Id</th>
+                        <th>User Name</th>
+                        <th>User Type</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody class="table-light">
+
+                    <!-- Sample Preview Row (static UI) -->
+                    <tr>
+                        <td>1</td>
+                        <td>Ali Ahmed</td>
+                        <td>Admin</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary me-1">
+                                <i class="bi bi-pencil-square"></i> Edit
+                            </button>
+                            <button class="btn btn-sm btn-danger">
+                                <i class="bi bi-trash"></i> Delete
+                            </button>
+                        </td>
+                    </tr>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">

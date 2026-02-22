@@ -1,0 +1,213 @@
+﻿@{
+    ViewData["Title"] = "Parties Management";
+}
+
+<link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+
+@* Full change file *@
+
+<div class="container-fluid py-4">
+    <div class="row mb-3">
+        <div class="col">
+            <h2 class="fw-bold">Customers & Suppliers</h2>
+        </div>
+        <div class="col text-end">
+            <button class="btn btn-primary" id="btnAddNew">
+                <i class="bi bi-plus-lg"></i> Add New Party
+            </button>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Filter by Type:</label>
+        <select id="partyTypeFilter" class="form-select w-auto">
+            <option value="Customer" selected>Customer</option>
+            <option value="Supplier">Supplier</option>
+        </select>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <table id="partyTable" class="table table-bordered table-hover w-100">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Contact</th>
+                        <th>Created</th>
+                        <th>Address</th>
+                        <th style="width:120px;">Actions</th>
+                    </tr>
+                </thead>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal fade" id="partyModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="partyModalLabel">Add Party</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" id="hdnId" value="0" />
+
+                <div class="mb-3">
+                    <label class="form-label">Party Name</label>
+                    <input type="text" id="txtName" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Party Type</label><br />
+                    <div class="form-check form-check-inline">
+                        <input type="radio" class="form-check-input" name="PartyType" value="Customer" checked />
+                        <label class="form-check-label">Customer</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input type="radio" class="form-check-input" name="PartyType" value="Supplier" />
+                        <label class="form-check-label">Supplier</label>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Contact Number</label>
+                    <input type="text" id="txtContact" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Address</label>
+                    <input type="text" id="txtAddress" class="form-control" />
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button class="btn btn-primary" id="btnSave">Save</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        let table;
+
+        function loadTable(typeName) {
+            if (table) table.destroy();
+
+            table = $('#partyTable').DataTable({
+                ajax: {
+                    url: `/Party/GetAllParties/${typeName}`, // TypeName in URL
+                    dataSrc: ''
+                },
+                columns: [
+                    { data: 'id' },
+                    { data: 'name' },
+                    { data: 'partyType' },
+                    { data: 'contactNumber' },
+                    { data: 'createdAt', render: d => d ? new Date(d).toLocaleDateString() : '-' },
+                    { data: 'address'},
+                    {
+                        data: null,
+                        orderable: false,
+                        render: r => `
+                            <button class="btn btn-sm btn-outline-primary btn-edit" data-id="${r.id}">Edit</button>
+                            <button class="btn btn-sm btn-outline-danger btn-delete" data-id="${r.id}">Delete</button>`
+                    }
+                ]
+            });
+        }
+
+        $(document).ready(function () {
+
+            // Initial load: Customer
+            loadTable('Customer');
+
+            // Filter dropdown
+            $('#partyTypeFilter').change(function () {
+                loadTable($(this).val());
+            });
+
+            // ADD NEW
+            $('#btnAddNew').click(() => {
+                clearForm();
+                $('#partyModalLabel').text('Add Party');
+                $('#partyModal').modal('show');
+            });
+
+            // SAVE
+            $('#btnSave').click(() => {
+                const id = parseInt($('#hdnId').val()) || 0;
+
+                $.ajax({
+                    url: `/Party/ManageParty?action=${id === 0 ? 'Insert' : 'Update'}`,
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        Id: id,
+                        Name: $('#txtName').val(),
+                        PartyType: $('input[name="PartyType"]:checked').val(),
+                        ContactNumber: $('#txtContact').val(),
+                        Address: $('#txtAddress').val()
+                    }),
+                    success: res => {
+                        alert(res.message);
+                        $('#partyModal').modal('hide');
+                        table.ajax.reload();
+                    }
+                });
+            });
+
+            // EDIT
+            $('#partyTable').on('click', '.btn-edit', function () {
+                const id = $(this).data('id');
+
+                $.getJSON(`/Party/GetPartyById/${id}`, data => {
+                    $('#hdnId').val(data.id);
+                    $('#txtName').val(data.name);
+                    $('#txtContact').val(data.contactNumber);
+                    $('#txtAddress').val(data.address);
+                    $(`input[name="PartyType"][value="${data.partyType}"]`).prop('checked', true);
+                    $('#partyModalLabel').text('Edit Party');
+                    $('#partyModal').modal('show');
+                });
+            });
+
+            // DELETE
+            $('#partyTable').on('click', '.btn-delete', function () {
+                const id = $(this).data('id');
+                if (!confirm('Delete this party?')) return;
+
+                $.ajax({
+                    url: '/Party/ManageParty?action=Delete',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ Id: id }),
+                    success: res => {
+                        alert(res.message);
+                        table.ajax.reload();
+                    }
+                });
+            });
+        });
+
+        function clearForm() {
+            $('#hdnId').val(0);
+            $('#txtName').val('');
+            $('#txtContact').val('');
+            $('#txtAddress').val('');
+
+            $('input[name="PartyType"][value="Customer"]').prop('checked', true);
+        }
+    </script>
+}
+

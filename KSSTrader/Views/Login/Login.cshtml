@@ -1,0 +1,201 @@
+﻿@model KSSTrader.Models.Login
+@{
+    Layout = null;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success text-center">
+        @TempData["Success"]
+    </div>
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Login - Nayyab Food Point</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #000, #000);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 420px;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(18px);
+            border-radius: 18px;
+            padding: 40px 35px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+            .login-card h2 {
+                text-align: center;
+                color: #fff;
+                font-size: 30px;
+                font-weight: 700;
+                margin-bottom: 10px;
+            }
+
+            .login-card p.subtitle {
+                text-align: center;
+                color: rgba(255, 255, 255, 0.8);
+                margin-bottom: 30px;
+                font-size: 14px;
+            }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 22px;
+        }
+
+            .input-group i {
+                position: absolute;
+                left: 16px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: rgba(255, 255, 255, 0.8);
+                font-size: 17px;
+            }
+
+            .input-group input {
+                width: 100%;
+                padding: 14px 16px 14px 50px;
+                border-radius: 12px;
+                border: none;
+                outline: none;
+                font-size: 15px;
+                color: #fff;
+                background: rgba(255, 255, 255, 0.25);
+                transition: 0.3s;
+            }
+
+                .input-group input::placeholder {
+                    color: rgba(255, 255, 255, 0.7);
+                }
+
+                .input-group input:focus {
+                    background: rgba(255, 255, 255, 0.35);
+                    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+                }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            background: #ffffff;
+            color: #667eea;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+            button:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+                background: #f4f4f4;
+            }
+
+        .register-box {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 14px;
+            color: #fff;
+        }
+
+            .register-box a {
+                color: #fff;
+                font-weight: 600;
+                text-decoration: underline;
+            }
+
+        .error-message {
+            margin-top: 15px;
+            text-align: center;
+            color: #ff6b6b;
+            font-size: 14px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-wrapper">
+        <div class="login-card">
+            <h2>Welcome Back</h2>
+            <p class="subtitle">Login to your account</p>
+
+            <form id="loginForm">
+                @Html.AntiForgeryToken()
+
+                <div class="input-group">
+                    <i class="fas fa-envelope"></i>
+                    <input asp-for="Email" placeholder="Email Address" required />
+                </div>
+
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input asp-for="Password" type="password" placeholder="Password" required />
+                </div>
+
+                <button type="submit">Login</button>
+
+                <div class="register-box">
+                    Don’t have an account?
+                    <a href="/Login/Registration">Register</a>
+                </div>
+
+                <div class="error-message" id="errorMsg"></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        $("#loginForm").submit(function (e) {
+            e.preventDefault();
+            $("#errorMsg").hide().text("");
+
+            $.ajax({
+                url: '/Login/GetLogin',
+                type: 'POST',
+                data: $(this).serialize(),
+                success: function (res) {
+                    if (res.success) {
+                        window.location.href = "/Home/Index";
+                    } else {
+                        $("#errorMsg").text(res.message || "Invalid credentials").show();
+                    }
+                },
+                error: function () {
+                    $("#errorMsg").text("Something went wrong. Try again.").show();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

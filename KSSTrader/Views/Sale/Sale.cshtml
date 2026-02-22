@@ -1,0 +1,259 @@
+﻿@{
+    ViewData["Title"] = "Sale Entry";
+}
+
+<div class="container mt-4">
+   
+    <h4>Sale Entry</h4>
+
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <label>Customer</label>
+            <select id="partyId" class="form-select"></select>
+        </div>
+        <div class="col-md-4">
+            <label>Invoice No</label>
+            <input id="invoiceNo" class="form-control" readonly />
+        </div>
+        <div class="col-md-4">
+            <label>Payment Type</label>
+            <select id="paymentType" class="form-select">
+                <option>Cash</option>
+                <option>Credit</option>
+                <option>Easypaisa</option>
+                <option>JazzCash</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <label>Product</label>
+            <select id="productId" class="form-select"></select>
+        </div>
+        <div class="col-md-2">
+            <label>Qty</label>
+            <input id="qty" class="form-control" type="number" value="1" min="1" />
+        </div>
+        <div class="col-md-2">
+            <label>Rate</label>
+            <input id="price" class="form-control" type="number" step="0.01"  />
+        </div>
+        <div class="col-md-2">
+            <label>&nbsp;</label>
+            <button class="btn btn-success w-100" id="addBtn" onclick="addItem()">Add</button>
+        </div>
+    </div>
+
+    <table class="table table-bordered" id="itemsTable">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Rate</th>
+                <th>Total</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <div class="row">
+        <div class="col-md-4">
+            <label>Discount %</label>
+            <input id="discountPercentage" class="form-control" type="number" step="0.01" value="0" />
+        </div>
+        <div class="col-md-4">
+            <label>Total Amount:</label>
+            <p id="totalAmount">0.00</p>
+        </div>
+        <div class="col-md-4">
+            <label>Net Amount:</label>
+            <p id="netAmount">0.00</p>
+        </div>
+    </div>
+
+    <button class="btn btn-primary mt-3" onclick="saveSale()">Save & Print</button>
+
+     @* Changes Add on System *@
+
+    <button class="btn btn-primary mt-3" onclick="window.location.href='/Sale/SalesTable'">View Sales</button> 
+    
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        let saleDetails = [];
+        let editIndex = -1;
+
+        $(document).ready(function () {
+            loadParties();
+            loadProducts();
+            setInvoiceNo();
+
+            $('#discountPercentage').on('input', calculateTotals);
+
+            // ✅ PRODUCT SELECT → RATE AUTO FILL
+            $(document).on('change', '#productId', function () {
+                const price = $('#productId option:selected').attr('data-price');
+                $('#price').val(price ? parseFloat(price).toFixed(2) : '');
+            });
+        });
+
+        function loadParties() {
+            $.get('/Party/GetAllParties/Customer', function (data) {
+                const ddl = $('#partyId');
+                ddl.empty().append('<option value="">Select Customer</option>');
+                data.forEach(p => ddl.append(`<option value="${p.id}">${p.name}</option>`));
+            });
+        }
+
+        function loadProducts() {
+            $.get('/Product/GetAll', function (data) {
+                const ddl = $('#productId');
+                ddl.empty().append('<option value="">Select Product</option>');
+
+                data.forEach(p => {
+                    ddl.append(`
+                        <option
+                            value="${p.id}"
+                            data-price="${p.price}"
+                            data-stock="${p.stock}">
+                            ${p.name} (Stock: ${p.stock})
+                        </option>
+                    `);
+                });
+            });
+        }
+
+
+        function setInvoiceNo() {
+            $('#invoiceNo').val('INV-' + new Date().getTime());
+        }
+
+        function addItem() {
+            const productId = parseInt($('#productId').val());
+            const productName = $('#productId option:selected').text();
+            const qty = parseFloat($('#qty').val());
+            const price = parseFloat($('#price').val());
+            const stock = parseInt($('#productId option:selected').attr('data-stock') || 0);
+            if (qty > stock) {
+                alert(`Only ${stock} available! You cannot add ${qty}.`);
+                return;
+            }
+
+            if (!productId || qty <= 0 || price <= 0) {
+                alert('Invalid item');
+                return;
+            }
+
+            const total = qty * price;
+
+            const item = { productId, productName, quantity: qty, salePrice: price, total };
+
+            if (editIndex >= 0) {
+                saleDetails[editIndex] = item;
+                editIndex = -1;
+                $('#addBtn').text('Add');
+            } else {
+                saleDetails.push(item);
+            }
+
+            renderTable();
+            calculateTotals();
+            clearItemInputs();
+        }
+
+        function renderTable() {
+            const tbody = $('#itemsTable tbody');
+            tbody.empty();
+
+            if (saleDetails.length === 0) {
+                tbody.append('<tr><td colspan="5" class="text-center">No items</td></tr>');
+                return;
+            }
+
+            saleDetails.forEach((i, idx) => {
+                tbody.append(`
+                    <tr>
+                        <td>${i.productName}</td>
+                        <td>${i.quantity}</td>
+                        <td>${i.salePrice.toFixed(2)}</td>
+                        <td>${i.total.toFixed(2)}</td>
+                        <td>
+                            <button class="btn btn-warning btn-sm" onclick="editItem(${idx})">Edit</button>
+                            <button class="btn btn-danger btn-sm" onclick="removeItem(${idx})">Delete</button>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function editItem(idx) {
+            const i = saleDetails[idx];
+            $('#productId').val(i.productId).trigger('change');
+            $('#qty').val(i.quantity);
+            $('#price').val(i.salePrice);
+            $('#addBtn').text('Update');
+            editIndex = idx;
+        }
+
+        function removeItem(idx) {
+            if (confirm('Remove item?')) {
+                saleDetails.splice(idx, 1);
+                renderTable();
+                calculateTotals();
+            }
+        }
+
+        function clearItemInputs() {
+            $('#productId').val('');
+            $('#qty').val('1');
+            $('#price').val('');
+        }
+
+        function calculateTotals() {
+            const total = saleDetails.reduce((sum, x) => sum + x.total, 0);
+            const disc = parseFloat($('#discountPercentage').val()) || 0;
+            const discAmt = total * disc / 100;
+            const net = total - discAmt;
+
+            $('#totalAmount').text(total.toFixed(2));
+            $('#netAmount').text(net.toFixed(2));
+        }
+
+        function saveSale() {
+            const sale = {
+                partyId: parseInt($('#partyId').val()),
+                saleDate: new Date(),
+                saleInvoiceNo: $('#invoiceNo').val(),
+                totalAmount: parseFloat($('#totalAmount').text()),
+                discountPercentage: parseFloat($('#discountPercentage').val()) || 0,
+                discountAmount: parseFloat($('#totalAmount').text()) * (parseFloat($('#discountPercentage').val()) || 0) / 100,
+                netAmount: parseFloat($('#netAmount').text()),
+                paymentType: $('#paymentType').val(),
+                details: saleDetails
+            };
+
+            if (!sale.partyId || saleDetails.length === 0) {
+                alert('Customer and items required');
+                return;
+            }
+
+            $.ajax({
+                url: '/Sale/Create',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(sale),
+                success: function (res) {
+                    if (res.success) {
+                        window.open('/Sale/PrintBill/' + res.saleId, '_blank');
+                    } else {
+                        alert(res.message);
+                    }
+                }
+            });
+        }
+    </script>
+}

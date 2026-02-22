@@ -1,0 +1,97 @@
+﻿@{
+    ViewData["Title"] = "Sales List";
+}
+
+<link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+
+<div class="container-fluid py-4">
+    <div class="row mb-3">
+       
+        <div class="col">
+            <h3 class="fw-bold">Sales List</h3>
+        </div>
+        <div class="col text-end">
+            <a href="/Sale/Sale" class="btn btn-primary">
+                + New Sale
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <table id="salesTable" class="table table-bordered table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>Invoice No</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Total</th>
+                        <th>Discount</th>
+                        <th>Net Amount</th>
+                        <th>Payment</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            fetch('/Sale/GetAll')
+                .then(response => response.json())
+                .then(data => {
+
+                    const table = $('#salesTable').DataTable({
+                        data: data,
+                        columns: [
+                            {
+                                data: null,
+                                render: function (data, type, row, meta) {
+                                    return meta.row + 1;
+                                }
+                            },
+                            { data: "saleInvoiceNo" },
+                            {
+                                data: "saleDate",
+                                render: function (data) {
+                                    return new Date(data).toLocaleDateString();
+                                }
+                            },
+                            {
+                                data: "party.name",
+                                defaultContent: "-"
+                            },
+                            { data: "totalAmount" },
+                            { data: "discountAmount" },
+                            { data: "netAmount" },
+                            { data: "paymentType" },
+                            {
+                                data: "id",
+                                render: function (data) {
+                                    return `
+                                        <a href="/Sale/PrintBill/${data}"
+                                           class="btn btn-sm btn-success">Print</a>
+                                        
+                                    `;
+                                }
+                            }
+                        ]
+                    });
+
+                })
+                .catch(error => console.error("Error loading sales:", error));
+
+        });
+    </script>
+}

@@ -1,0 +1,126 @@
+﻿@{
+    ViewData["Title"] = "KSS Trader - Dashboard";
+}
+
+<!-- Header with KSS Trader Branding -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-0 text-primary fw-bold">KSS Trader</h1>
+        <p class="text-muted">Medical Store & Pharmacy Management Dashboard</p>
+    </div>
+    <div>
+        <span class="badge bg-success fs-6">Welcome, Admin</span>
+    </div>
+</div>
+
+<div class="row g-4">
+
+    <div class="col-xl-6 col-lg-6 col-md-12 mb-4">
+        <div class="card border-left-success shadow-lg h-100 py-4 bg-gradient-success text-white">
+            <div class="card-body text-center text-primary">
+                <div class="text-uppercase font-weight-bold mb-3 fs-5">
+                    Total Sales (All Time)
+                </div>
+                <div class="h1 font-weight-bold mb-0 text-primary">
+                    Rs. @ViewBag.TotalSales?.ToString("N0")
+                </div>
+                <small class="text-white-75">From all sales records</small>
+            </div>
+            <div class="card-footer text-center bg-transparent border-0">
+                <i class="fas fa-rupee-sign fa-3x opacity-50"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Sales -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Today's Sales
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            Rs. @ViewBag.TodaySales?.ToString("N0")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-shopping-cart fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Sales (Current Month) -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            This Month Sales
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            Rs. @ViewBag.ThisMonthSales?.ToString("N0")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-chart-line fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- Sales Chart Section -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Monthly Sales Trend (Last 12 Months)</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-area">
+                    <canvas id="monthlySalesChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js Script -->
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const monthlySalesData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.MonthlySalesData));
+
+        const ctx = document.getElementById('monthlySalesChart').getContext('2d');
+
+        new Chart(ctx, {
+            type: 'line', // you can change to 'bar' or 'doughnut'
+            data: {
+                labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+                datasets: [{
+                    label: 'Sales (Rs.)',
+                    data: monthlySalesData,
+                    backgroundColor: 'rgba(54, 162, 235, 0.3)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+    </script>
+}

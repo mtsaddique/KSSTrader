@@ -1,0 +1,58 @@
+﻿@{
+    ViewData["Title"] = "User Type Allocation";
+}
+
+<div class="container mt-5 mb-5">
+
+    <div class="card shadow-lg border-0 rounded-4">
+        <div class="card-header bg-primary text-white text-center rounded-top-4">
+            <h3 class="mb-0">User Type Allocation</h3>
+        </div>
+
+        <div class="card-body">
+            <form id="userTypeAllocationForm" class="row g-3">
+
+                <!-- User Dropdown -->
+                <div class="col-md-6">
+                    <label for="UserId" class="form-label fw-bold">User</label>
+                    <select id="UserId" name="UserId" class="form-select" required>
+                        <option value="">-- Select User --</option>
+                        @* Dynamic values from DB *@
+                        @foreach (var user in ViewBag.Users)
+                        {
+                            <option value="@user.Value">@user.Text</option>
+                        }
+                    </select>
+                </div>
+
+                <!-- User Type Dropdown -->
+                <div class="col-md-6">
+                    <label for="UserTypeId" class="form-label fw-bold">User Type</label>
+                    <select id="UserTypeId" name="UserTypeId" class="form-select" required>
+                        <option value="">-- Select User Type --</option>
+                        @foreach (var item in ViewBag.UserTypes)
+                        {
+                            <option value="@item.Value">@item.Text</option>
+                        }
+                    </select>
+                </div>
+
+                <!-- Submit & Reset Buttons -->
+                <div class="col-12 text-center mt-4">
+                    <button type="submit" id="allocateBtn" class="btn btn-success px-5 fw-bold shadow-sm">
+                        <i class="bi bi-save"></i> Save Allocation
+                    </button>
+
+                    <button type="reset" class="btn btn-secondary ms-2 px-4 fw-bold shadow-sm">
+                        <i class="bi bi-arrow-clockwise"></i> Reset
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<!-- Bootstrap Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">

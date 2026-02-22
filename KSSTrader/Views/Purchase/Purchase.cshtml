@@ -1,0 +1,182 @@
+﻿@{
+    ViewData["Title"] = "Purchase Management";
+}
+
+<h4>Purchase Management</h4>
+
+<button class="btn btn-primary mb-3" onclick="openPurchaseModal()">+ New Purchase</button>
+
+<table id="purchaseTable" class="table table-striped">
+    <thead>
+        <tr>
+            <th>Invoice No</th>
+            <th>Supplier</th>
+            <th>Date</th>
+            <th>Total</th>
+            <th>Net</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<!-- MODAL -->
+<div class="modal fade" id="purchaseModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Purchase</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="purchaseForm">
+                    <input type="hidden" id="purchaseId" />
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label>Supplier</label>
+                            <select id="partyId" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label>Invoice No</label>
+                            <input type="text" id="invoiceNo" class="form-control" required />
+                        </div>
+                    </div>
+
+                    <table class="table table-sm" id="itemsTable">
+                        <thead>
+                            <tr>
+                                <th>Medicine</th>
+                                <th>Qty</th>
+                                <th>Rate</th>
+                                <th>Total</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <button type="button" class="btn btn-success" onclick="addItemRow()">+ Add Medicine</button>
+
+                    <div class="row mt-3">
+                        <div class="col-md-4 ms-auto">
+                            <div class="input-group">
+                                <span class="input-group-text">Total</span>
+                                <input type="text" id="totalAmount" class="form-control" readonly />
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button class="btn btn-primary" onclick="savePurchase()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let table;
+        document.addEventListener("DOMContentLoaded", function() {
+            loadSuppliers();
+            loadPurchases();
+        });
+
+        function loadPurchases() {
+            table = $('#purchaseTable').DataTable({
+                ajax: { url: '/Purchase/GetAll', dataSrc: '' },
+                columns: [
+                    { data: 'purchaseInvoiceNo' },
+                    { data: 'supplier' },
+                    { data: 'purchaseDate', render: d => new Date(d).toLocaleDateString() },
+                    { data: 'totalAmount' },
+                    { data: 'netAmount' },
+                    { data: 'id', render: (data) => `
+                        <button class="btn btn-sm btn-danger" onclick="deletePurchase(${data})">Delete</button>` }
+                ]
+            });
+        }
+
+        function openPurchaseModal() {
+            document.getElementById("purchaseForm").reset();
+            document.getElementById("purchaseId").value = "";
+            document.querySelector("#itemsTable tbody").innerHTML = "";
+            document.getElementById("totalAmount").value = "0.00";
+            addItemRow();
+            new bootstrap.Modal(document.getElementById("purchaseModal")).show();
+        }
+
+        function loadSuppliers() {
+            $.get('/Party/GetAllParties/Supplier', function(data) {
+                let ddl = document.getElementById("partyId");
+                ddl.innerHTML = '<option value="">-- Select Supplier --</option>';
+                data.forEach(p => ddl.innerHTML += `<option value="${p.id}">${p.name}</option>`);
+            });
+        }
+
+        function addItemRow() {
+            let tbody = document.querySelector("#itemsTable tbody");
+            let tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td><select class="form-select medicine"></select></td>
+                <td><input type="number" class="form-control qty" value="1"></td>
+                <td><input type="number" class="form-control rate" value="0"></td>
+                <td><input class="form-control rowTotal"></td>
+                <td><button class="btn btn-sm btn-danger" onclick="this.closest('tr').remove(); calculateTotal();">X</button></td>`;
+            tbody.appendChild(tr);
+
+            $.get('/Product/GetAll', function(data) {
+                let ddl = tr.querySelector(".medicine");
+                ddl.innerHTML = '<option value="">Select</option>';
+                data.forEach(m => ddl.innerHTML += `<option value="${m.id}">${m.name}</option>`);
+            });
+
+            tr.addEventListener("input", () => {
+                let qty = tr.querySelector(".qty").value || 0;
+                let rate = tr.querySelector(".rate").value || 0;
+                tr.querySelector(".rowTotal").value = (qty * rate).toFixed(2);
+                calculateTotal();
+            });
+        }
+
+        function calculateTotal() {
+            let total = 0;
+            document.querySelectorAll(".rowTotal").forEach(x => total += parseFloat(x.value) || 0);
+            document.getElementById("totalAmount").value = total.toFixed(2);
+        }
+
+        function savePurchase() {
+            let purchase = {
+                PartyId: parseInt(document.getElementById("partyId").value),
+                PurchaseInvoiceNo: document.getElementById("invoiceNo").value,
+                TotalAmount: parseFloat(document.getElementById("totalAmount").value),
+                DiscountAmount: 0,
+                NetAmount: parseFloat(document.getElementById("totalAmount").value),
+                PaymentType: "Cash",
+                Details: []
+            };
+
+            document.querySelectorAll("#itemsTable tbody tr").forEach(r => {
+                let pid = parseInt(r.querySelector(".medicine").value);
+                let qty = parseFloat(r.querySelector(".qty").value);
+                let rate = parseFloat(r.querySelector(".rate").value);
+                if(pid && qty>0) purchase.Details.push({ ProductId: pid, Quantity: qty, PurchasePrice: rate, Total: qty*rate });
+            });
+
+            $.ajax({
+                url: '/Purchase/Save',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(purchase),
+                success: () => { location.reload(); },
+                error: (xhr) => alert(xhr.responseText || "Error occurred")
+            });
+        }
+
+        function deletePurchase(id) {
+            if (!confirm("Delete this purchase?")) return;
+            $.post('/Purchase/Delete', { id: id }, () => table.ajax.reload());
+        }
+    </script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+}

@@ -1,0 +1,293 @@
+﻿@{
+    ViewData["Title"] = "Purchase Details";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Purchase Details</h2>
+        <button type="button" class="btn btn-primary" id="btnAddNew">
+            <i class="fas fa-plus"></i> Add New Detail
+        </button>
+    </div>
+
+    <!-- Dropdown to filter table by Purchase -->
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <label for="PurchaseFilter" class="form-label fw-bold">Filter by Purchase:</label>
+            <select class="form-select" id="PurchaseFilter">
+                <option value="">-- All Purchases --</option>
+                <!-- Populated via AJAX -->
+            </select>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <table id="purchaseDetailTable" class="table table-hover table-bordered" style="width:100%">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Product</th>
+                        <th>Batch</th>
+                        <th>Quantity</th>
+                        <th>Unit</th>
+                        <th>Purchase Price</th>
+                        <th>Total</th>
+                        <th>Created</th>
+                        <th style="width:120px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Add/Edit -->
+<div class="modal fade" id="purchaseDetailModal" tabindex="-1" aria-labelledby="modalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Add Purchase Detail</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="purchaseDetailForm">
+                    <input type="hidden" id="Id" name="Id" />
+
+                    <!-- Dropdown for PurchaseId in form (replaces hidden input) -->
+                    <div class="mb-3">
+                        <label for="PurchaseId" class="form-label">Purchase <span class="text-danger">*</span></label>
+                        <select class="form-select" id="PurchaseId" name="PurchaseId" required>
+                            <option value="">-- Select Purchase --</option>
+                            <!-- Populated via AJAX -->
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="ProductId" class="form-label">Product <span class="text-danger">*</span></label>
+                            <select class="form-select" id="ProductId" name="ProductId" required>
+                                <option value="">-- Select Product --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="Quantity" class="form-label">Quantity <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="Quantity" name="Quantity" min="0.01" step="0.01" required />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="PurchasePrice" class="form-label">Purchase Price <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="PurchasePrice" name="PurchasePrice" step="0.01" required />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Total Amount</label>
+                            <input type="text" class="form-control bg-light" id="TotalDisplay" readonly />
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="btnSave">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        let currentTable = null;
+        let currentPurchaseId = ''; // for filter
+
+        $(document).ready(function () {
+
+            // -------------------------------
+            // 1. Load Purchases for Filter & Modal
+            // -------------------------------
+            $.get('/Purchase/GetAll', function (data) {
+                $.each(data, function (i, item) {
+                    const text = `${item.purchaseNo || 'PUR-' + item.id} - ${item.supplierName || 'Unknown'} (${new Date(item.purchaseDate).toLocaleDateString()})`;
+                    $('#PurchaseFilter').append(`<option value="${item.id}">${text}</option>`);
+                    $('#PurchaseId').append(`<option value="${item.id}">${text}</option>`);
+                });
+            });
+
+            // -------------------------------
+            // 2. Load Products for Modal
+            // -------------------------------
+            $.get('/Product/GetAll', function (data) {
+                $.each(data, function (i, item) {
+                    $('#ProductId').append(`<option value="${item.id}">${item.name} (${item.batchNo || 'N/A'})</option>`);
+                });
+            });
+
+            // -------------------------------
+            // 3. Load DataTable (with optional filter)
+            // -------------------------------
+            function loadTable(purchaseId = '') {
+                if (currentTable) {
+                    currentTable.clear().destroy();
+                    $('#purchaseDetailTable tbody').empty();
+                }
+
+                let ajaxUrl = '/PurchaseDetail/GetAll';
+                if (purchaseId) {
+                    ajaxUrl += '?purchaseId=' + purchaseId;
+                }
+
+                currentTable = $('#purchaseDetailTable').DataTable({
+                    ajax: {
+                        url: ajaxUrl,
+                        dataSrc: ''
+                    },
+                    columns: [
+                        { data: 'id' },
+                        { data: 'product.name' },
+                        { data: 'product.batchNo' },
+                        { data: 'quantity', render: $.fn.dataTable.render.number(',', '.', 2) },
+                        { data: 'product.unit' },
+                        { data: 'purchasePrice', render: $.fn.dataTable.render.number(',', '.', 2, 'Rs ') },
+                        { data: 'total', render: $.fn.dataTable.render.number(',', '.', 2, 'Rs ') },
+                        { data: 'createdAt', render: function (data) { return new Date(data).toLocaleDateString(); } },
+                        {
+                            data: null,
+                            orderable: false,
+                            render: function (data, type, row) {
+                                return `
+                                    <button class="btn btn-sm btn-warning btn-edit" data-id="${row.id}">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </button>
+                                    <button class="btn btn-sm btn-danger btn-delete" data-id="${row.id}">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                `;
+                            }
+                        }
+                    ],
+                    order: [[0, 'desc']]
+                });
+            }
+
+            // Initial load
+            loadTable();
+
+            // -------------------------------
+            // 4. Filter by Purchase
+            // -------------------------------
+            $('#PurchaseFilter').on('change', function () {
+                currentPurchaseId = $(this).val();
+                loadTable(currentPurchaseId);
+            });
+
+            // -------------------------------
+            // 5. Calculate Total Amount
+            // -------------------------------
+            $(document).on('input', '#Quantity, #PurchasePrice', function () {
+                let qty = parseFloat($('#Quantity').val()) || 0;
+                let price = parseFloat($('#PurchasePrice').val()) || 0;
+                $('#TotalDisplay').val('Rs ' + (qty * price).toFixed(2));
+            });
+
+            // -------------------------------
+            // 6. Add New Button
+            // -------------------------------
+            $('#btnAddNew').click(function () {
+                $('#purchaseDetailForm')[0].reset();
+                $('#Id').val('');
+                $('#modalTitle').text('Add Purchase Detail');
+                $('#btnSave').text('Save');
+                $('#TotalDisplay').val('');
+                $('#purchaseDetailModal').modal('show');
+            });
+
+            // -------------------------------
+            // 7. Save (Create/Update)
+            // -------------------------------
+            $('#btnSave').click(function () {
+                let model = {
+                    Id: $('#Id').val() ? parseInt($('#Id').val()) : 0,
+                    PurchaseId: parseInt($('#PurchaseId').val()) || 0,
+                    ProductId: parseInt($('#ProductId').val()) || 0,
+                    Quantity: parseFloat($('#Quantity').val()) || 0,
+                    PurchasePrice: parseFloat($('#PurchasePrice').val()) || 0
+                    
+                };
+
+                if (model.PurchaseId <= 0) {
+                    alert('Please select a Purchase.');
+                    return;
+                }
+                if (model.ProductId <= 0) {
+                    alert('Please select a Product.');
+                    return;
+                }
+
+                let url = model.Id > 0 ? '/PurchaseDetail/Update' : '/PurchaseDetail/Create';
+
+                $.ajax({
+                    url: url,
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(model),
+                    success: function (res) {
+                        if (res.success) {
+                            alert(res.message || 'Saved successfully');
+                            $('#purchaseDetailModal').modal('hide');
+                            loadTable(currentPurchaseId);
+                        } else {
+                            alert('Error: ' + (res.message || 'Unknown error'));
+                        }
+                    },
+                    error: function (xhr) {
+                        console.error(xhr.responseText);
+                        alert('Error occurred: ' + (xhr.responseJSON?.message || 'Server error'));
+                    }
+                });
+            });
+
+            // -------------------------------
+            // 8. Edit Button
+            // -------------------------------
+            $('#purchaseDetailTable').on('click', '.btn-edit', function () {
+                let id = $(this).data('id');
+                $.get('/PurchaseDetail/GetById/' + id, function (data) {
+                    if (data) {
+                        $('#Id').val(data.id);
+                        $('#PurchaseId').val(data.purchaseId);
+                        $('#ProductId').val(data.productId);
+                        $('#Quantity').val(data.quantity);
+                        $('#PurchasePrice').val(data.purchasePrice);
+                        $('#TotalDisplay').val('Rs ' + ((data.quantity * data.purchasePrice) || 0).toFixed(2));
+                        $('#modalTitle').text('Edit Purchase Detail');
+                        $('#btnSave').text('Update');
+                        $('#purchaseDetailModal').modal('show');
+                    }
+                });
+            });
+
+            // -------------------------------
+            // 9. Delete Button
+            // -------------------------------
+            $('#purchaseDetailTable').on('click', '.btn-delete', function () {
+                let id = $(this).data('id');
+                if (!confirm('Are you sure you want to delete this record?')) return;
+                $.post('/PurchaseDetail/Delete', { id: id }, function (response) {
+                    if (response.success) {
+                        alert(response.message || 'Deleted successfully');
+                        loadTable(currentPurchaseId);
+                    } else {
+                        alert('Error: ' + (response.message || 'Unknown error'));
+                    }
+                }).fail(function () {
+                    alert('Server error');
+                });
+            });
+
+        });
+    </script>
+}

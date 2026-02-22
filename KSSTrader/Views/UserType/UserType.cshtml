@@ -1,0 +1,92 @@
+﻿@{
+    ViewData["Title"] = "User Type";
+}
+
+<div class="container mt-5 mb-5">
+    <div class="card shadow-lg border-0 rounded-4">
+        <div class="card-header bg-primary text-white text-center rounded-top-4">
+            <h3 class="mb-0">User Type Management</h3>
+        </div>
+        <div class="card-body">
+            <form id="userTypeForm" class="row g-3">
+                <div class="col-md-6">
+                    <label for="TypeName" class="form-label fw-bold">Type Name</label>
+                    <input id="TypeName" type="text" name="TypeName" class="form-control" placeholder="Enter Type Name" required />
+                </div>
+                <div class="col-md-6">
+                    <label for="Description" class="form-label fw-bold">Description</label>
+                    <input id="Description" type="text" name="Description" class="form-control" placeholder="Enter Description" required />
+                </div>
+                <div class="col-12 text-center mt-4">
+                    <button type="button" id="userTypeBtn" class="btn btn-success px-5 fw-bold shadow-sm">
+                        <i class="bi bi-save"></i> Save User Type
+                    </button>
+                    <button type="reset" class="btn btn-secondary px-4 ms-2 fw-bold shadow-sm">
+                        <i class="bi bi-arrow-clockwise"></i> Reset 
+                    </button>
+                    <button type="button" id="BtnAdd" class="btn btn-danger px-5 fw-bold shadow-sm">
+                        Submit
+                    </button>
+                </div>
+                
+            </form>
+        </div>
+    </div>
+    
+</div>
+<div class="tablediv">
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody id="tbody">
+            
+        </tbody>
+    
+    </table>
+</div>
+
+<script>
+    let userType = [];
+    document.getElementById("userTypeBtn").addEventListener('click' , ()=>{
+        let name = document.getElementById("TypeName").value;
+        let description = document.getElementById("Description").value;
+        let row = document.getElementById("tbody")
+
+        let data = {
+            TypeName: name,
+            Description: description
+        }
+
+        userType.push(data);
+        row.innerHTML = ""
+        userType.forEach((item) =>{
+            row.innerHTML +=`<tr>
+            <td>${item.TypeName}</td>
+            <td>${item.Description}</td>
+            </tr>
+            `
+
+           
+        })    
+    })
+    document.getElementById("BtnAdd").addEventListener('click',()=>{
+        alert("Hello")
+        $.ajax({
+            url: "/UserType/AddType",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify(userType),
+            success: function(res){
+                alert("Data add successflly");
+                userType = [];
+            },
+            error: function(err){
+                console.log(err);
+            }
+        })
+    })
+</script>

@@ -1,0 +1,250 @@
+﻿@model KSSTrader.Models.Sale
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Estimate - @Model.SaleInvoiceNo</title>
+
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 11pt;
+            line-height: 1.25;
+            margin: 0;
+            padding: 15px 20px;
+            color: #000;
+            background: white;
+        }
+
+        .company {
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+            .company h2 {
+                margin: 0;
+                font-size: 15pt;
+            }
+
+        .header-box {
+            border: 2px solid #000;
+            padding: 8px 12px;
+            margin: 10px 0;
+        }
+
+        table.main-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0;
+        }
+
+        .main-table th,
+        .main-table td {
+            border: 1px solid #000;
+            padding: 3px 5px;
+            font-size: 10.5pt;
+        }
+
+        .main-table th {
+            background: #f0f0f0;
+            text-align: center;
+        }
+
+        .right {
+            text-align: right;
+        }
+
+        .center {
+            text-align: center;
+        }
+
+        /* ===== BOTTOM SECTION ===== */
+
+        .bottom-section {
+            margin-top: 15px;
+        }
+
+        .bill-totals {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .flex1, .flex2, .flex3 {
+            min-width: 220px;
+        }
+
+        .totals-line {
+            display: grid;
+            grid-template-columns: 160px 1fr;
+            column-gap: 10px;
+            align-items: center;
+            margin-bottom: 6px;
+            white-space: nowrap;
+        }
+
+            .totals-line span:last-child,
+            .totals-line strong:last-child {
+                text-align: right;
+            }
+
+        .flex3 .totals-line:last-child strong {
+            font-size: 15px;
+        }
+
+        .bottom-note {
+            margin-top: 10px;
+            font-size: 9.5pt;
+        }
+
+        .footer-note {
+            margin-top: 15px;
+            font-size: 9.5pt;
+            text-align: center;
+            color: #444;
+        }
+
+        .no-print {
+            display: block;
+        }
+
+        /* ===== PRINT SETTINGS ===== */
+        @@media print {
+
+            body {
+                margin: 0;
+                padding: 10px;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .bottom-section {
+                position: fixed;
+                bottom: 20mm;
+                left: 15mm;
+                right: 15mm;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="company">
+        <h2>KSS TRADER's</h2>
+        <div>Mohallah Qamar Bin Hashim Suraj Miani MULTAN</div>
+        <div>Ph:03036400155</div>
+    </div>
+
+    <div class="header-box">
+        <div style="display:flex; justify-content:space-between;">
+            <strong>ESTIMATE</strong>
+            <strong>NO : @Model.SaleInvoiceNo</strong>
+        </div>
+
+        <div style="margin:8px 0;">
+            <strong>CUSTOMER :</strong> @(Model.Party?.Name ?? "CUSTOMER NAME")<br>
+            <strong>ADDRESS :</strong> @(Model.Party?.Address)
+        </div>
+
+        <div style="margin-top:6px; font-size:9.5pt;">
+            DATE : @Model.SaleDate.ToString("dd/MM/yyyy")
+        </div>
+    </div>
+
+    <table class="main-table">
+        <thead>
+            <tr>
+                <th>QTY</th>
+                <th>PRODUCT NAME</th>
+                <th>PRICE</th>
+                <th>VALUE</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Model.Details)
+            {
+                <tr>
+                    <td class="center">@d.Quantity</td>
+                    <td>@(d.Product?.Name ?? "Product " + d.ProductId)</td>
+                    <td class="right">@d.SalePrice.ToString("0.00")</td>
+                    <td class="right">@d.Total.ToString("0.00")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- ===== BOTTOM FIXED AREA ===== -->
+
+    <div class="bottom-section">
+
+        <div class="bill-totals">
+
+            <div class="flex1">
+                <div class="totals-line">
+                    <strong>TOTAL VALUE :</strong>
+                    <span>@Model.TotalAmount.ToString("0.00")</span>
+                </div>
+
+                <div class="totals-line">
+                    <span>TOTAL ITEMS :</span>
+                    <span>@Model.Details.Sum(d => d.Quantity)</span>
+                </div>
+
+                <div class="totals-line">
+                    <strong>GROSS :</strong>
+                    <span>@Model.TotalAmount.ToString("0.00")</span>
+                </div>
+            </div>
+
+            <div class="flex2">
+                <div class="totals-line">
+                    <span>PREV BAL :</span>
+                    <span>0.00</span>
+                </div>
+
+                <div class="totals-line">
+                    <span>DISC :</span>
+                    <span>@Model.DiscountAmount.ToString("0.00")</span>
+                </div>
+            </div>
+
+            <div class="flex3">
+                <div class="totals-line">
+                    <span>RECEIVED :</span>
+                    <span>0.00</span>
+                </div>
+
+                <div class="totals-line">
+                    <strong>NET RECEIVABLE :</strong>
+                    <strong>@Model.NetAmount.ToString("0.00")</strong>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="bottom-note">
+            1: Bal.Diff. Intimate within ten days.<br>
+            2: Please make payment within due date.
+        </div>
+
+    </div>
+
+    <div class="footer-note">
+        Printed by KSS TRADER<br>
+        Copyright © All Rights Reserved.
+    </div>
+
+    <div class="text-center no-print" style="margin-top:20px;">
+        <button onclick="window.print()">Print Estimate</button>
+    </div>
+
+</body>
+</html>
